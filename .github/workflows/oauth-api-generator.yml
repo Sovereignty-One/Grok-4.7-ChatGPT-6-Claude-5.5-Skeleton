@@ -2,7 +2,10 @@ name: OAUTH-API-GENERATOR
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+    tags:
+      - "v*.*.*"
     paths:
       - "**/*.py"
       - "**/*.js"
@@ -10,9 +13,10 @@ on:
       - ".github/workflows/oauth-api-generator.yml"
       - "!docs/**"
       - "!**/*.md"
-    tags: ["v*.*.*"]
+
   pull_request:
-    branches: [main]
+    branches:
+      - main
     paths:
       - "**/*.py"
       - "**/*.js"
@@ -20,167 +24,168 @@ on:
       - ".github/workflows/oauth-api-generator.yml"
       - "!docs/**"
       - "!**/*.md"
+
   release:
-    types: [published]
+    types:
+      - published
+
   workflow_dispatch:
 
 env:
   PYTHONPATH: .:./backend
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+  PYTHONUNBUFFERED: "1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: oauth-api-${{ github.ref }}
+  group: oauth-api-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+
   build-test:
+    name: Build and Test
     runs-on: ubuntu-latest
     permissions:
       contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python -m pip install --upgrade pip
+
+          REQUIREMENTS=()
+
+          [[ ! -f requirements.txt ]] || REQUIREMENTS+=("requirements.txt")
+          [[ ! -f .github/workflows/Requirements.txt ]] || REQUIREMENTS+=(".github/workflows/Requirements.txt")
+
+          for FILE in "${REQUIREMENTS[@]}"; do
+            python -m pip install -r "$FILE"
+          done
+
+          python -m pip install flake8 pytest pytest-asyncio
+
+      - name: Lint Python
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          flake8 . \
+            --count \
+            --select=E9,F63,F7,F82 \
+            --show-source \
+            --statistics \
+            --max-line-length=120
+
+      - name: Run Python tests
+        shell: bash
+        env:
+          PYTHONPATH: .:./backend
+        run: |
+          set -Eeuo pipefail
+          pytest --tb=short -q
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install Node dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -f package.json ]]; then
+            if [[ ! -f package-lock.json && ! -f npm-shrinkwrap.json ]]; then
+              echo "::error::package.json exists without a lockfile."
+              exit 1
+            fi
+
+            npm ci
+          elif [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+            echo "::error::Node lockfile exists without package.json."
+            exit 1
+          else
+            echo "No Node package manifest found; dependency installation skipped."
+          fi
+
+      - name: Validate JavaScript and Python entrypoints
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -f Unified_Server.js ]]; then
+            echo "::error::Required entrypoint Unified_Server.js is missing."
+            exit 1
+          fi
+
+          if [[ ! -f backend.py ]]; then
+            echo "::error::Required entrypoint backend.py is missing."
+            exit 1
+          fi
+
+          node --check Unified_Server.js
+          python -m py_compile backend.py
+
+  security-scan:
+    name: Security and Dependency Audit
+    needs:
+      - build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python 3.13
         uses: actions/setup-python@v6
         with:
           python-version: "3.13"
 
-      - name: Install Python dependencies
-        run: |
-          pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f .github/workflows/Requirements.txt ]; then pip install -r .github/workflows/Requirements.txt; fi
-          pip install flake8 pytest pytest-asyncio
-
-      - name: Lint
-        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics --max-line-length=120
-
-      - name: Run Python tests
-        env:
-          PYTHONPATH: .:./backend
-        run: pytest --tb=short -q
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Install Node dependencies
-        run: npm ci || npm install
-
-      - name: Node syntax check
-        run: |
-          node --check Unified_Server.js
-          python -m py_compile backend.py
-
-  build-sign:
-    needs: build-test
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      packages: write
-      contents: read
-      id-token: write
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/login-action@v4.1.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Compute lowercase image name
+      - name: Install dependency auditor
         shell: bash
-        run: echo "REGISTRY_LC=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - name: Build Multi-Arch Image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.REGISTRY_LC }}:latest
-            ${{ env.REGISTRY_LC }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v4.1.2
-
-      - name: Sign Image (Keyless — Fulcio + Rekor)
         run: |
-          cosign sign \
-            --yes \
-            --fulcio-url https://fulcio.sigstore.dev \
-            --rekor-url https://rekor.sigstore.dev \
-            ${{ env.REGISTRY_LC }}:${{ github.sha }}
-        env:
-          COSIGN_EXPERIMENTAL: "1"
+          set -Eeuo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
 
-  supply-chain:
-    needs: build-sign
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      packages: write
-      contents: read
-      id-token: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Compute lowercase image name
+      - name: Audit all Python requirements
         shell: bash
-        run: echo "REGISTRY_LC=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4.1.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Generate SBOM (CycloneDX)
-        uses: anchore/sbom-action@v0.24.0
-        with:
-          image: ${{ env.REGISTRY_LC }}:${{ github.sha }}
-          format: cyclonedx-json
-          artifact-name: sbom-sovereignty-ai.json
-          output-file: sbom-sovereignty-ai.json
-          registry-username: ${{ github.actor }}
-          registry-password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v4.1.2
-
-      - name: Cosign SBOM Attestation
         run: |
-          cosign attest \
-            --predicate sbom-sovereignty-ai.json \
-            --type cyclonedx \
-            --yes \
-            ${{ env.REGISTRY_LC }}:${{ github.sha }}
-        env:
-          COSIGN_EXPERIMENTAL: "1"
-        continue-on-error: false
+          set -Eeuo pipefail
 
-  security-scan:
-    needs: build-test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+          REQUIREMENTS=()
 
-    steps:
-      - uses: actions/checkout@v4
+          [[ ! -f requirements.txt ]] || REQUIREMENTS+=("requirements.txt")
+          [[ ! -f .github/workflows/Requirements.txt ]] || REQUIREMENTS+=(".github/workflows/Requirements.txt")
+
+          if [[ ${#REQUIREMENTS[@]} -eq 0 ]]; then
+            echo "::error::No Python requirements manifest found."
+            exit 1
+          fi
+
+          for FILE in "${REQUIREMENTS[@]}"; do
+            echo "Auditing $FILE"
+            pip-audit -r "$FILE"
+          done
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0
@@ -189,20 +194,195 @@ jobs:
           scan-ref: .
           format: table
           severity: CRITICAL,HIGH
-          exit-code: 0
+          exit-code: "1"
 
-      - name: OWASP dependency check
+      - name: Security header policy reference
+        shell: bash
         run: |
-          pip install pip-audit
-          pip-audit -r requirements.txt
-        continue-on-error: false
+          set -Eeuo pipefail
 
-      - name: Security headers reference
+          cat <<'EOF'
+          Required deployment security headers:
+
+          Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+          Content-Security-Policy: default-src 'self'; script-src 'self'
+          X-Content-Type-Options: nosniff
+          X-Frame-Options: DENY
+          Referrer-Policy: strict-origin-when-cross-origin
+          Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+          NOTICE:
+          This step documents the policy.
+          It does not configure or verify deployed HTTP response headers.
+          EOF
+
+  build-sign:
+    name: Build and Cryptographically Sign Container
+    needs:
+      - build-test
+      - security-scan
+
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    outputs:
+      image_digest: ${{ steps.build.outputs.digest }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Compute lowercase image name
+        shell: bash
         run: |
-          echo "Strict-Transport-Security: max-age=31536000; includeSubDomains; preload"
-          echo "Content-Security-Policy: default-src 'self'; script-src 'self'"
-          echo "X-Content-Type-Options: nosniff"
-          echo "X-Frame-Options: DENY"
-          echo "X-XSS-Protection: 1; mode=block"
-          echo "Referrer-Policy: strict-origin-when-cross-origin"
-          echo "Permissions-Policy: camera=(), microphone=(), geolocation=()"
+          set -Eeuo pipefail
+          printf 'REGISTRY_LC=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish multi-architecture image
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify image digest output
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Build did not produce a valid SHA-256 image digest."
+            exit 1
+          fi
+
+          echo "Verified image digest: $IMAGE_DIGEST"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v4.1.2
+
+      - name: Sign immutable image digest
+        shell: bash
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -Eeuo pipefail
+
+          IMAGE_REF="${REGISTRY_LC}@${IMAGE_DIGEST}"
+
+          cosign sign \
+            --yes \
+            --fulcio-url https://fulcio.sigstore.dev \
+            --rekor-url https://rekor.sigstore.dev \
+            "$IMAGE_REF"
+
+  supply-chain:
+    name: Generate and Attest Software Bill of Materials
+    needs:
+      - build-sign
+
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          printf 'REGISTRY_LC=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Validate signed image digest
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ needs.build-sign.outputs.image_digest }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Missing or invalid signed image digest."
+            exit 1
+          fi
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@v0.24.0
+        with:
+          image: ${{ env.REGISTRY_LC }}@${{ needs.build-sign.outputs.image_digest }}
+          format: cyclonedx-json
+          artifact-name: sbom-sovereignty-ai.json
+          output-file: sbom-sovereignty-ai.json
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify SBOM artifact
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          if [[ ! -s sbom-sovereignty-ai.json ]]; then
+            echo "::error::SBOM generation failed or produced an empty artifact."
+            exit 1
+          fi
+
+          python -m json.tool sbom-sovereignty-ai.json > /dev/null
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v4.1.2
+
+      - name: Attest SBOM against immutable image digest
+        shell: bash
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+          IMAGE_DIGEST: ${{ needs.build-sign.outputs.image_digest }}
+        run: |
+          set -Eeuo pipefail
+
+          IMAGE_REF="${REGISTRY_LC}@${IMAGE_DIGEST}"
+
+          cosign attest \
+            --predicate sbom-sovereignty-ai.json \
+            --type cyclonedx \
+            --yes \
+            "$IMAGE_REF"
