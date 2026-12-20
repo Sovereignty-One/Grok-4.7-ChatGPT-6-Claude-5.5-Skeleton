@@ -173,16 +173,22 @@ def accept_license(body:dict[str,Any])->dict[str,Any]:
           "signature_profile":{"algorithm":ALGORITHM,"standard":STANDARD,
             "construction":"Stateless hash-based signature using FORS and an XMSS/WOTS+ Merkle hypertree.","key_id":key["key_id"]}}
         signature=sign_bytes(canonical(payload))
+        if not verify_bytes(canonical(payload),signature,PUBLIC_KEY_PATH.read_bytes()):
+            raise RuntimeError("SLH-DSA self-verification failed; receipt was not committed.")
         receipt={"payload":payload,"signature":{"algorithm":ALGORITHM,"encoding":"base64",
           "value":base64.b64encode(signature).decode("ascii")}}
-        append_jsonl(RECEIPTS_PATH,receipt)
-        receipts=read_jsonl(RECEIPTS_PATH);leaves=[merkle_leaf(row) for row in receipts];levels=merkle_levels(leaves)
+        prospective_receipts=existing+[receipt]
+        leaves=[merkle_leaf(row) for row in prospective_receipts];levels=merkle_levels(leaves)
         root=levels[-1][0].hex();index=len(leaves)-1;prior=read_jsonl(CHECKPOINTS_PATH)
         cp_payload={"schema":"sovereignty-license-merkle-checkpoint/v1","tree_size":len(leaves),
           "root_algorithm":"SHA3-512","root_hash":root,"last_event_id":event_id,"created_at_utc":utc_now(),
           "previous_checkpoint_root":prior[-1]["payload"]["root_hash"] if prior else None}
         cp_sig=sign_bytes(canonical(cp_payload))
+        if not verify_bytes(canonical(cp_payload),cp_sig,PUBLIC_KEY_PATH.read_bytes()):
+            raise RuntimeError("SLH-DSA checkpoint self-verification failed; receipt was not committed.")
         checkpoint={"payload":cp_payload,"signature":{"algorithm":ALGORITHM,"value":base64.b64encode(cp_sig).decode("ascii")}}
+        # Both signatures are verified before either append is attempted.
+        append_jsonl(RECEIPTS_PATH,receipt)
         append_jsonl(CHECKPOINTS_PATH,checkpoint)
         return {"receipt":receipt,"merkle":{"leaf_hash_sha3_512":leaves[index].hex(),"leaf_index":index,
           "tree_size":len(leaves),"root_hash_sha3_512":root,"proof":merkle_proof(levels,index),"checkpoint":checkpoint},
