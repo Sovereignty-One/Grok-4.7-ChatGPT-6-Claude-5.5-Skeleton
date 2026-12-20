@@ -158,3 +158,16 @@ cb85d1540363e30d1fb693a839d0b0995a054ae3abdf5166d79c962107d54633fef1e7b6c79c43f4
 ```
 
 The recovery dump reports `operations.jsonl` as 21 valid JSON records, including the owner-requested shell-recovery event. These device-side signatures and digests establish evidence for the named artifacts only. They do **not** by themselves prove that this repository's runtime emits signed SCAR records, that a remote/Merkle anchor exists, or that the separate recovery delivery archive was completed. Preserve those distinctions in repository-specific implementation and release claims. The device recovery record also reports `commands.history` absent at its configured path and `scarlog.sh` not persisted; those remain open recovery-tooling items.
+
+
+## License 2.2.3 — PQC clickwrap signature generator
+
+The dedicated clickwrap service presents the complete 2.2.2 base license and 2.2.3 amendment together. The user reviews the visible terms and performs one affirmative **I Agree — Hash & Sign** action. The service creates a receipt using NIST FIPS 205 SLH-DSA-SHA2-256f, then appends the signed receipt to a SHA3-512 Merkle log and signs the resulting checkpoint.
+
+- Install: `npm run license:install`
+- Provision the one-time FIPS 205 keypair: `npm run license:keygen`
+- Start the local acceptance service: `npm run license:signer`
+- Open: `http://127.0.0.1:9900/`
+- Implementation and verification details: [license-signature/README.md](license-signature/README.md)
+
+The signer binds the exact base and amendment bytes and their bundle digest. The private key remains outside tracked source in the ignored runtime data directory. The service binds to loopback by default; public deployment requires HTTPS termination. The entered acceptor identity is self-asserted unless a separate identity-verification system is integrated. The local Merkle root is not an external timestamp or public transparency anchor.
