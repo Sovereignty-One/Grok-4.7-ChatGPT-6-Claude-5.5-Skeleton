@@ -8,15 +8,15 @@ Do not push directly to main. Create a Pull Request for review.
 
 # https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/tree/main
 
-## Model chain — internal release record
+## Model chain — GPT 6.3 release record
 
-**Bundle generation:** 6.2  
-**Chain label:** Grok 4.8 → GPT 6.2 → Claude 5.5
+**Bundle generation:** 6.3  
+**Chain label:** Grok 4.8 → GPT 6.3 → Claude 5.5
 
 | Provider | Local chain identity | Release channel | Evidence state |
 |---|---|---|---|
 | xAI | Grok 4.8 | Internal bot release; not publicly listed | Owner-declared internal release; provider API execution ID not independently verified here |
-| OpenAI | GPT 6.2 | Model-family target for bundle 6.2 | Chain label updated; exact API model IDs remain adapter/catalog dependent |
+| OpenAI | GPT 6.3 | Model-family target for bundle 6.3 | Chain label updated; exact API model IDs remain adapter/catalog dependent |
 | Anthropic | Claude 5.5 | Model-family target for bundle 6.2 | Chain label retained; exact API model IDs remain adapter/catalog dependent |
 
 These are chain identities and release-channel records, not a claim that each provider publicly lists these exact aliases or that this repository has verified live API execution. Do not substitute a public model ID for the internal Grok 4.8 bot identity without adapter evidence.
