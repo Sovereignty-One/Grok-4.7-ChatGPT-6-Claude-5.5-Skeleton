@@ -67,7 +67,7 @@ def atomic_write(path:Path,data:bytes,mode:int=0o600)->None:
         except FileNotFoundError:pass
 
 def key_record()->dict[str,Any]:
-    if not PUBLIC_KEY_PATH.is_file() or not KEY_META_PATH.is_file():
+    if not PRIVATE_KEY_PATH.is_file() or not PUBLIC_KEY_PATH.is_file() or not KEY_META_PATH.is_file():
         raise RuntimeError("Signing key not provisioned. Run: npm run license:keygen")
     public_key=PUBLIC_KEY_PATH.read_bytes(); meta=json.loads(KEY_META_PATH.read_text("utf-8")); fp=hex_sha3(public_key)
     if meta.get("algorithm")!=ALGORITHM or meta.get("public_key_sha3_512")!=fp:
