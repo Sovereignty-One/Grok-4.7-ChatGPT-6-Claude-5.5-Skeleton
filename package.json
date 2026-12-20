@@ -11,8 +11,9 @@
     "local:deploy-sync": "bash ci-cd/local/deploy-local.sh",
     "keygen": "node -e \"const k=require('crypto').randomBytes(64);require('fs').writeFileSync('.sg_master_key',k,{mode:0o600});console.log('MASTER_KEY_B64='+k.toString('base64'));\"",
     "license:install": "bash license-signature/install.sh",
-    "license:keygen": "python3 license-signature/server.py keygen",
-    "license:signer": "python3 license-signature/server.py serve"
+    "license:keygen": "OQS_INSTALL_PATH=\"$(pwd)/.vendor/liboqs\" PYTHONPATH=. python3 license-signature/server.py keygen",
+    "license:signer": "OQS_INSTALL_PATH=\"$(pwd)/.vendor/liboqs\" PYTHONPATH=. python3 license-signature/server.py serve",
+    "license:verify": "OQS_INSTALL_PATH=\"$(pwd)/.vendor/liboqs\" PYTHONPATH=. python3 license-signature/server.py verify"
   },
   "engines": { "node": ">=18.0.0" },
   "dependencies": { "ws": "^8.18.0" }
