@@ -60,3 +60,8 @@ The verifier checks the FIPS 205 receipt signature, Merkle inclusion proof, and 
 - LICENSE_SIGNER_DATA_DIR and LICENSE_SIGNER_KEY_DIR relocate runtime data and private keys.
 
 A hash is not a signature. A signature is not identity verification. A Merkle inclusion proof is not an external timestamp. Enforceability depends on applicable law, adequate notice, intent, attribution, and deployment facts.
+
+
+## Cryptographic module and key-custody boundary
+
+FIPS 205 identifies the standardized signature algorithm; this liboqs software build is not represented as a FIPS 140-3 validated cryptographic module. The private key is file-backed and permission-restricted, not HSM- or Secure-Enclave-backed and not encrypted at rest by this service. Use protected host storage and backups; before production use, move key operations behind an approved HSM or equivalent protected signing boundary and independently validate the implementation and deployment.
