@@ -6,18 +6,18 @@ Do not push directly to main. Create a Pull Request for review.
 
 ---
 
-# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/tree/main
+# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.6-Skeleton-1/tree/main
 
 ## Model chain — GPT 6.3 release record
 
 **Bundle generation:** 6.3  
-**Chain label:** Grok 4.8 → GPT 6.3 → Claude 5.5
+**Chain label:** Grok 4.8 → GPT 6.3 → Claude 5.6
 
 | Provider | Local chain identity | Release channel | Evidence state |
 |---|---|---|---|
 | xAI | Grok 4.8 | Internal bot release; not publicly listed | Owner-declared internal release; provider API execution ID not independently verified here |
 | OpenAI | GPT 6.3 | Model-family target for bundle 6.3 | Chain label updated; exact API model IDs remain adapter/catalog dependent |
-| Anthropic | Claude 5.5 | Model-family target for bundle 6.2 | Chain label retained; exact API model IDs remain adapter/catalog dependent |
+| Anthropic | Claude 5.6 | Model-family target for bundle 6.3 | Chain label retained; exact API model IDs remain adapter/catalog dependent |
 
 These are chain identities and release-channel records, not a claim that each provider publicly lists these exact aliases or that this repository has verified live API execution. Do not substitute a public model ID for the internal Grok 4.8 bot identity without adapter evidence.
 
@@ -36,9 +36,9 @@ This repository is the full SuperGrok workspace: dashboard, bridge, backend, mob
 
 - **Unified Node backend**: `Unified_Server.js`
 - **Python bridge and brain services**: `python3_bridge.py`, `bridge/`, `bus.py`, `global_brain.py`
-- **Frontend/dashboard assets**: `SGHv119.html`, `FullDashboard.html`, `Sghv119-local.html`, `server_9898.js`
-- **Enterprise dashboard app**: `supergrok-enterprise/`
-- **iOS / Swift pieces**: `SuperGrokApp.swift`, `AppDelegate.swift`, `VoiceCommand.swift`, `SovereignMentor/`
+- **Frontend/dashboard assets**: `DevAssist420SGHv119.html`, `FullDashboard.html`, `node server.js & python python3_bridge.py &`
+- **Enterprise dashboard app**: `DevAssist420SGHv119.html/`
+- **iOS / Swift pieces**: `devassist420App.swift`, `AppDelegate.swift`, `VoiceCommand.swift`, `SovereignMentor/`
 - **Support modules and utilities**: `modules/`, `fixers/`, `selffixerai/`, `logging_utils/`, `sovereign/`, `sovereignty_ai/`
 - **Security, compliance, and architecture docs**: `PORT_ARCHITECTURE.md`, `SECURITY.md`, `Compliance_Handbook.md`, `DASHBOARD_SETUP.md`
 
@@ -69,7 +69,7 @@ This repository is the full SuperGrok workspace: dashboard, bridge, backend, mob
 ├── tests/                       # Test suite
 ├── Unified_Server.js            # Main Node server
 ├── python3_bridge.py            # Python bridge entry point
-├── server_9898.js               # Dashboard/frontend server
+├── server.js                    # Dashboard/frontend server
 ├── Start_All.sh                 # Start all services
 ├── start-dashboard.sh           # Dashboard launcher
 ├── package.json                 # Node scripts
@@ -82,7 +82,7 @@ This repository is the full SuperGrok workspace: dashboard, bridge, backend, mob
 - `npm start` → `Unified_Server.js`
 - `npm run dev` → verbose unified server
 - `npm run shell` → shell-enabled unified server
-- `node server_9898.js` → dashboard/frontend server
+- `node server.js` → dashboard/frontend server
 - `python3 python3_bridge.py` → Python bridge
 - `./Start_All.sh` → start the stack together
 
@@ -90,7 +90,7 @@ This repository is the full SuperGrok workspace: dashboard, bridge, backend, mob
 
 - Port layout is documented in `PORT_ARCHITECTURE.md`
 - Dashboard setup is documented in `DASHBOARD_SETUP.md`
-- Enterprise dashboard docs live in `supergrok-enterprise/README.md`
+- DevAssist420SGHv119 dashboard docs live in `DevAssist420SGHv119.html/README.md`
 - Security and compliance notes live in `SECURITY.md` and `Compliance_Handbook.md`
 
 ## Quick start
@@ -121,7 +121,7 @@ What it does:
 - local deploy via `docker compose`
 - archives compliance exports + Merkle digests into `.local-cicd-exports/`
 - prunes old archive snapshots (default keep: 10)
-- pushes the checked-out branch to `https://github.com/AppelJr/Grok-4.8-ChatGPT-6.1-Claude-5.5-Skeleton/tree/main` through the configured mirror remote (or `TARGET_BRANCH` when set)
+- pushes the checked-out branch to `https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton/tree/main` through the configured mirror remote (or `TARGET_BRANCH` when set)
 
 The script fails fast with clear errors if deploy, export, or push steps fail.
 
