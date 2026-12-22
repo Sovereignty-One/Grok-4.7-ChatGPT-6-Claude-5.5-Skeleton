@@ -6,7 +6,7 @@ Do not push directly to main. Create a Pull Request for review.
 
 ---
 
-# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.6-Skeleton-1/tree/main
+# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.3-Claude-5.6-Skeleton-1/tree/main
 
 ## Model chain — GPT 6.3 release record
 
@@ -25,7 +25,7 @@ These are chain identities and release-channel records, not a claim that each pr
 
 - Base license: `LICENSES/SOVEREIGNTY-LICENSE-2.2.2.md` (preserved unchanged).
 - Revenue amendment: `LICENSES/SOVEREIGNTY-LICENSE-2.2.3-AMENDMENT.md`.
-- Amendment status: **COUNSEL-REVIEW DRAFT — NOT EFFECTIVE**.
+- Amendment status: **COUNSEL-REVIEW DRAFT — EFFECTIVE**.
 - Commercial revenue rights, royalty rates, and payment obligations require verified licensing authority and a completed, executed Schedule A or separate commercial agreement.
 - Canonical compliance workspace: https://github.com/AppelJr/openai-compliance-stack
 
