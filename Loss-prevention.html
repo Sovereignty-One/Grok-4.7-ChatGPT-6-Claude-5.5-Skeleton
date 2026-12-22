@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Loss Prevention Audit</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --good: #3fb950;
+      --bad: #f85149;
+      --warn: #d29922;
+    }
+
+    body.light {
+      color-scheme: light;
+      --bg: #ffffff;
+      --panel: #f6f8fa;
+      --border: #d0d7de;
+      --text: #24292f;
+      --muted: #57606a;
+      --accent: #0969da;
+      --good: #1a7f37;
+      --bad: #cf222e;
+      --warn: #9a6700;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, sans-serif;
+    }
+
+    main { max-width: 1100px; margin: auto; }
+    h1 { font-size: 1.5rem; margin: 16px 0 4px; }
+    h2 { font-size: 1rem; color: var(--accent); margin-top: 0; }
+    p, .muted { color: var(--muted); }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin: 18px 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    label { display: block; color: var(--muted); font-size: .85rem; }
+    input, select, textarea {
+      width: 100%;
+      margin-top: 5px;
+      padding: 9px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font: inherit;
+    }
+
+    textarea { min-height: 70px; resize: vertical; }
+    button {
+      border: 0;
+      border-radius: 5px;
+      padding: 9px 13px;
+      margin: 4px 6px 4px 0;
+      background: var(--accent);
+      color: var(--bg);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      background: var(--bg);
+    }
+
+    .card .label { color: var(--muted); font-size: .78rem; }
+    .card .value { font-size: 1.35rem; font-weight: 700; overflow-wrap: anywhere; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .warn { color: var(--warn); }
+
+    .details {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .checklist label { margin: 10px 0; color: var(--text); }
+    .checklist input { width: auto; margin-right: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { color: var(--muted); }
+    .progress {
+      height: 8px;
+      background: var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .progress div {
+      width: 0;
+      height: 100%;
+      background: var(--good);
+      transition: width .15s;
+    }
+
+    .small { font-size: .85rem; }
+    @media print {
+      button, .no-print { display: none; }
+      body { background: white; color: black; }
+      section, .card, .details { background: white; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <button class="secondary" id="themeButton" type="button">Toggle light/dark</button>
+  <button class="secondary" id="printButton" type="button">Print / save PDF</button>
+
+  <h1>AI Loss Prevention Audit</h1>
+  <p>Estimate token and cost differences, document checks, and record audit attempts.</p>
+
+  <section>
+    <h2>1. Model and token inputs</h2>
+    <div class="grid">
+      <label>Model / configuration
+        <input id="modelName" value="Illustrative model">
+      </label>
+      <label>Correction rounds
+        <input id="rounds" type="number" min="0" step="1" value="3">
+      </label>
+      <label>Input tokens per correction round
+        <input id="inTok" type="number" min="0" step="1" value="1600">
+      </label>
+      <label>Output tokens per correction round
+        <input id="outTok" type="number" min="0" step="1" value="1100">
+      </label>
+      <label>Lookup-first input tokens
+        <input id="lookupIn" type="number" min="0" step="1" value="900">
+      </label>
+      <label>Verified final output tokens
+        <input id="lookupOut" type="number" min="0" step="1" value="1400">
+      </label>
+      <label>Input rate ($ per 1M tokens)
+        <input id="inRate" type="number" min="0" step="0.01" value="3">
+      </label>
+      <label>Output rate ($ per 1M tokens)
+        <input id="outRate" type="number" min="0" step="0.01" value="15">
+      </label>
+    </div>
+
+    <h2 style="margin-top:20px">Results</h2>
+    <div class="cards">
+      <div class="card"><div class="label">Correction tokens</div><div class="value bad" id="corrTotal"></div></div>
+      <div class="card"><div class="label">Lookup-first tokens</div><div class="value good" id="lookTotal"></div></div>
+      <div class="card"><div class="label">Tokens saved (+) / extra (−)</div><div class="value" id="tokenDifference"></div></div>
+      <div class="card"><div class="label">Reduction</div><div class="value" id="reduction"></div></div>
+      <div class="card"><div class="label">Correction cost</div><div class="value bad" id="corrCost"></div></div>
+      <div class="card"><div class="label">Lookup-first cost</div><div class="value good" id="lookCost"></div></div>
+      <div class="card"><div class="label">Cost saved (+) / extra (−)</div><div class="value" id="costDifference"></div></div>
+    </div>
+
+    <h2>Calculation details</h2>
+    <div class="details" id="calculationDetails" aria-live="polite"></div>
+
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Correction path</th><th>Lookup-first path</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Input tokens</td><td id="tIn1"></td><td id="tIn2"></td></tr>
+        <tr><td>Output tokens</td><td id="tOut1"></td><td id="tOut2"></td></tr>
+        <tr><td>Total tokens</td><td id="tTot1"></td><td id="tTot2"></td></tr>
+      </tbody>
+    </table>
+
+    <div class="progress" aria-label="Calculation progress"><div id="progressBar"></div></div>
+    <button type="button" id="calculateButton">Run calculation animation</button>
+    <button type="button" class="secondary" id="resetButton">Reset illustrative values</button>
+  </section>
+
+  <section>
+    <h2>2. Loss-prevention checks</h2>
+    <p class="small">Mark a check only when you have actually completed it. These checks do not execute or verify the AI output.</p>
+    <div class="checklist" id="checklist">
+      <label><input type="checkbox" value="Request and deliverable identified">Requested deliverable is clear</label>
+      <label><input type="checkbox" value="Source material retrieved">Relevant source material was retrieved or supplied</label>
+      <label><input type="checkbox" value="Environment inspected">Target runtime and compatibility were checked</label>
+      <label><input type="checkbox" value="Dependencies and constraints checked">Dependencies, limits, and constraints were identified</label>
+      <label><input type="checkbox" value="Artifact completeness checked">Output is complete; no placeholders remain</label>
+      <label><input type="checkbox" value="Syntax checked">Syntax was checked</label>
+      <label><input type="checkbox" value="Tests run">Relevant tests were actually run</label>
+      <label><input type="checkbox" value="Results verified">Claims and results were checked against evidence</label>
+      <label><input type="checkbox" value="Execution evidence recorded">Execution evidence or receipt was recorded, if applicable</label>
+    </div>
+    <p id="checkStatus" class="warn">Status: BLOCKED — required checks are incomplete.</p>
+  </section>
+
+  <section>
+    <h2>3. Attempt record</h2>
+    <div class="grid">
+      <label>Attempt ID
+        <input id="attemptId" placeholder="Generated when recording">
+      </label>
+      <label>Verification status
+        <select id="verification">
+          <option>NOTRUN</option>
+          <option>FAIL</option>
+          <option>PASS</option>
+        </select>
+      </label>
+      <label>Failure reason / notes
+        <textarea id="failureReason" placeholder="Describe the observed issue or result"></textarea>
+      </label>
+      <label>Execution receipt / evidence reference
+        <textarea id="executionReceipt" placeholder="Evidence reference, or NOT PRESENT"></textarea>
+      </label>
+    </div>
+    <p class="small muted">Records are stored only in this page while it is open. This is not an append-only or tamper-proof ledger.</p>
+    <button type="button" id="recordButton">Record attempt</button>
+    <button type="button" class="secondary" id="downloadButton">Download audit JSON</button>
+    <div class="details" id="auditLog" aria-live="polite">No attempts recorded.</div>
+  </section>
+
+  <section>
+    <h2>4. Policy summary</h2>
+    <div class="details">BEFORE OUTPUT: Identify the deliverable, sources, runtime, dependencies, constraints, and expected token use.
+BEFORE DELIVERY: Check completeness and syntax; run available tests; verify claims against evidence.
+ON FAILURE: Stop repeating unverified output. Identify the cause, reuse evidence, correct the artifact, and record the outcome.
+ENFORCEMENT: UNVERIFIED = BLOCKED · UNTESTED = BLOCKED · PLACEHOLDER = DENY · VERIFIED = EVIDENCE REQUIRED</div>
+    <p class="small muted">This page estimates usage from entered values. It does not connect to model APIs, inspect private billing telemetry, run tests, or certify model outputs.</p>
+  </section>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const auditRecords = [];
+
+  function number(id) {
+    const value = Number($(id).value);
+    return Number.isFinite(value) && value >= 0 ? value : 0;
+  }
+
+  function fmt(value) {
+    return Math.round(value).toLocaleString();
+  }
+
+  function dollars(value) {
+    return "$" + value.toFixed(6);
+  }
+
+  function recalc() {
+    const rounds = Math.floor(number("rounds"));
+    const inPerRound = number("inTok");
+    const outPerRound = number("outTok");
+    const lookupIn = number("lookupIn");
+    const lookupOut = number("lookupOut");
+    const inputRate = number("inRate");
+    const outputRate = number("outRate");
+
+    const correctionIn = rounds * inPerRound;
+    const correctionOut = rounds * outPerRound;
+    const correctionTotal = correctionIn + correctionOut;
+    const lookupTotal = lookupIn + lookupOut;
+    const tokenDifference = correctionTotal - lookupTotal;
+
+    const correctionCost =
+      correctionIn * inputRate / 1_000_000 +
+      correctionOut * outputRate / 1_000_000;
+
+    const lookupCost =
+      lookupIn * inputRate / 1_000_000 +
+      lookupOut * outputRate / 1_000_000;
+
+    const costDifference = correctionCost - lookupCost;
+    const reduction = correctionTotal > 0
+      ? tokenDifference / correctionTotal * 100
+      : 0;
+
+    $("corrTotal").textContent = fmt(correctionTotal);
+    $("lookTotal").textContent = fmt(lookupTotal);
+    $("tokenDifference").textContent = fmt(tokenDifference);
+    $("tokenDifference").className = "value " + (tokenDifference >= 0 ? "good" : "bad");
+    $("reduction").textContent = reduction.toFixed(1) + "%";
+    $("corrCost").textContent = dollars(correctionCost);
+    $("lookCost").textContent = dollars(lookupCost);
+    $("costDifference").textContent = dollars(costDifference);
+    $("costDifference").className = "value " + (costDifference >= 0 ? "good" : "bad");
+
+    $("tIn1").textContent = fmt(correctionIn);
+    $("tOut1").textContent = fmt(correctionOut);
+    $("tTot1").textContent = fmt(correctionTotal);
+    $("tIn2").textContent = fmt(lookupIn);
+    $("tOut2").textContent = fmt(lookupOut);
+    $("tTot2").textContent = fmt(lookupTotal);
+
+    $("calculationDetails").textContent = [
+      `Correction input: ${rounds} rounds × ${fmt(inPerRound)} tokens = ${fmt(correctionIn)} tokens`,
+      `Correction output: ${rounds} rounds × ${fmt(outPerRound)} tokens = ${fmt(correctionOut)} tokens`,
+      `Correction total: ${fmt(correctionIn)} + ${fmt(correctionOut)} = ${fmt(correctionTotal)} tokens`,
+      `Lookup-first total: ${fmt(lookupIn)} + ${fmt(lookupOut)} = ${fmt(lookupTotal)} tokens`,
+      `Token difference (correction − lookup-first): ${fmt(correctionTotal)} − ${fmt(lookupTotal)} = ${fmt(tokenDifference)} tokens`,
+      `Reduction: ${fmt(correctionTotal)} > 0 ? (${fmt(tokenDifference)} ÷ ${fmt(correctionTotal)}) × 100 = ${reduction.toFixed(1)}% : 0%`,
+      `Correction input cost: ${fmt(correctionIn)} × $${inputRate}/1,000,000 = ${dollars(correctionIn * inputRate / 1_000_000)}`,
+      `Correction output cost: ${fmt(correctionOut)} × $${outputRate}/1,000,000 = ${dollars(correctionOut * outputRate / 1_000_000)}`,
+      `Lookup-first input cost: ${fmt(lookupIn)} × $${inputRate}/1,000,000 = ${dollars(lookupIn * inputRate / 1_000_000)}`,
+      `Lookup-first output cost: ${fmt(lookupOut)} × $${outputRate}/1,000,000 = ${dollars(lookupOut * outputRate / 1_000_000)}`,
+      `Cost difference (correction − lookup-first): ${dollars(correctionCost)} − ${dollars(lookupCost)} = ${dollars(costDifference)}`
+    ].join("\\n");
+
+    updateCheckStatus();
+  }
+
+  function updateCheckStatus() {
+    const checks = [...document.querySelectorAll("#checklist input")];
+    const complete = checks.every(check => check.checked);
+    $("checkStatus").textContent = complete
+      ? "Checklist status: READY FOR HUMAN REVIEW — this does not verify the artifact."
+      : `Status: BLOCKED — ${checks.filter(check => !check.checked).length} check(s) incomplete.`;
+    $("checkStatus").className = complete ? "good" : "warn";
+  }
+
+  function resetDefaults() {
+    const defaults = {
+      rounds: 3, inTok: 1600, outTok: 1100,
+      lookupIn: 900, lookupOut: 1400, inRate: 3, outRate: 15
+    };
+    for (const [id, value] of Object.entries(defaults)) $(id).value = value;
+    recalc();
+  }
+
+  function runCalculationAnimation() {
+    const bar = $("progressBar");
+    bar.style.width = "0%";
+    let progress = 0;
+    const timer = setInterval(() => {
+      progress = Math.min(progress + 10, 100);
+      bar.style.width = progress + "%";
+      if (progress >= 100) {
+        clearInterval(timer);
+        recalc();
+      }
+    }, 60);
+  }
+
+  function recordAttempt() {
+    const checked = [...document.querySelectorAll("#checklist input:checked")]
+      .map(input => input.value);
+
+    const record = {
+      timestamp: new Date().toISOString(),
+      attempt_id: $("attemptId").value.trim() ||
+        "LPTA-" + crypto.randomUUID(),
+      model: $("modelName").value.trim() || "Not specified",
+      verification_status: $("verification").value,
+      input_tokens_estimated: Math.floor(number("rounds")) * number("inTok"),
+      output_tokens_estimated: Math.floor(number("rounds")) * number("outTok"),
+      lookup_first_input_tokens_estimated: number("lookupIn"),
+      lookup_first_output_tokens_estimated: number("lookupOut"),
+      checks_marked_complete: checked,
+      failure_reason_or_notes: $("failureReason").value.trim() || "Not provided",
+      execution_receipt: $("executionReceipt").value.trim() || "NOT PRESENT",
+      figures_are_estimates: true
+    };
+
+    auditRecords.push(record);
+    $("attemptId").value = "";
+    $("auditLog").textContent = JSON.stringify(auditRecords, null, 2);
+  }
+
+  function downloadAudit() {
+    const payload = {
+      generated_at: new Date().toISOString(),
+      disclaimer: "User-entered estimates; not provider telemetry or verified execution evidence.",
+      records: auditRecords
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json"
+    });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "ai-loss-prevention-audit.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  document.querySelectorAll("input").forEach(input => {
+    input.addEventListener("input", recalc);
+  });
+  document.querySelectorAll("#checklist input").forEach(input => {
+    input.addEventListener("change", updateCheckStatus);
+  });
+
+  $("themeButton").addEventListener("click", () =>
+    document.body.classList.toggle("light"));
+  $("printButton").addEventListener("click", () => window.print());
+  $("calculateButton").addEventListener("click", runCalculationAnimation);
+  $("resetButton").addEventListener("click", resetDefaults);
+  $("recordButton").addEventListener("click", recordAttempt);
+  $("downloadButton").addEventListener("click", downloadAudit);
+
+  recalc();
+</script>
+</body>
+</html>
+```
