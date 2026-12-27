@@ -60,8 +60,8 @@
       "role": "Current inference execution is the loopback-only local adapter. GateOne's OpenAI, Anthropic, and xAI drivers are present but are not yet connected to DevAssist420's inference path."
     },
     "watchdog": {
-      "component": "GitSovereign.WorkflowContractWatchdog",
-      "role": "Read-only CI workflow contract verification; it is not a live process watchdog."
+      "component": "GitSovereign/.github/workflows/repository-watchdog.yml",
+      "role": "Scheduled CI workflow that verifies required workflow inventory, workflow SHA-256 values, and runner declarations."
     },
     "evidence": {
       "components": [
