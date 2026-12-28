@@ -98,7 +98,7 @@
     {
       "repo": "AppelJr/ISO-UNC-AI",
       "baseline_branch": "main",
-      "baseline_commit": "113bbe870d1dbeea5ef6ada955b723bd2c5e0367",
+      "baseline_commit": "68e350a6c7b45863fed378fc775e6d5d1e7e5783",
       "role": "independent_validation_and_compliance"
     },
     {
@@ -156,7 +156,7 @@
     {
       "repo": "AppelJr/Sovereignty-Risk-Engine-Runtime-Assurance",
       "baseline_branch": "main",
-      "baseline_commit": "b27ab1cefb3f6e2a0cae3aaebf379fa54b938cb3",
+      "baseline_commit": "a61ba44a2b65d02d51d69142cfbfb72f567877d5",
       "working_branch": "integration/lifecycle-contract-v1-20261222",
       "role": "runtime_risk_assessment_only_not_final_authorization"
     }
@@ -193,7 +193,7 @@
     "ulpa_separate_sha256_accounting_chain_verified"
   ],
   "manifest_authority": "AppelJr/Genesis:integration/sovereignty-pipes/company-pipes.json",
-  "manifest_revision": "2026-12-27",
+  "manifest_revision": "2026-12-28",
   "federation": {
     "id": "Parallel-12",
     "repository_count": 12,
@@ -203,7 +203,7 @@
     {
       "repo": "AppelJr/AI-SI-Universal-Loss-Prevention-Audit",
       "baseline_branch": "main",
-      "baseline_commit": "8d97075ac0a665987828eb23c9b522ca4fb08230f2598a2dea4ae75fd8837ae9",
+      "baseline_commit": "1160db4d1a723d4a452f6b8ae6c0a885585ab163e61baab14b8a27e888add051",
       "working_branch": "owner/authority-scar-ulpa-20261222",
       "role": "per_invocation_provider_usage_and_cost_accounting_sha256_chain_separate_from_scar"
     }
