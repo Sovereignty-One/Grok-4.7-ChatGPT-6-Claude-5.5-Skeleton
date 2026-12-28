@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07101c"><title>Sovereignty License 2.2.3 — Review & Accept</title>
+<style>
+:root{color-scheme:dark;--bg:#07101c;--panel:#0d1b2b;--line:#263b52;--text:#eaf2fb;--muted:#9bb0c5;--accent:#00e0bd}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07101c,#0b1725 55%,#091d28);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom))}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}h1{font-size:clamp(1.45rem,4vw,2rem);margin:0;letter-spacing:-.03em}.version{border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:5px 12px;font:600 12px ui-monospace,monospace}
+.lead{color:var(--muted);max-width:760px;margin:0 0 18px}.card{background:rgba(13,27,43,.96);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 14px 36px #0003}
+h2{font-size:1.05rem;margin:0 0 10px}p.note{color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+#licensePanel{height:min(52vh,560px);min-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#050b13;padding:14px;scroll-behavior:smooth}
+.doc-title{color:var(--accent);font:600 .78rem ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;margin:2px 0 12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;color:#d8e4ef;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+label{display:block;font-size:.9rem;color:var(--muted);margin:12px 0 5px}input{width:100%;background:#050b13;border:1px solid #344b62;border-radius:9px;padding:13px;color:var(--text);font:inherit}
+button{border:0;border-radius:10px;padding:14px 18px;font-family:inherit;font-size:1rem;font-weight:700;line-height:1.2;cursor:pointer;min-height:48px}button:disabled{opacity:.42;cursor:not-allowed}.primary{width:100%;background:var(--accent);color:#041510;margin-top:14px}.secondary{background:#172a3d;color:var(--text);border:1px solid var(--line)}
+.status{margin-top:12px;padding:12px;border-radius:10px;background:#081522;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace}.status.ok{border-color:#168b79}.status.err{border-color:#9d4451;color:#ffd6dc}.status.warn{border-color:#82602a;color:#ffe1ad}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.digest{overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;color:#b7d3e8}.hidden{display:none}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.small{font-size:.8rem;color:var(--muted)}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.card{padding:14px}#licensePanel{height:48vh}}
+</style></head><body><main>
+<header><h1>Sovereignty License</h1><span class="version">VERSION 2.2.3</span></header>
+<p class="lead">Review the complete base license and its version 2.2.3 amendment on this screen. The single affirmative action creates a FIPS 205 post-quantum signed acceptance receipt and a Merkle inclusion proof.</p>
+<section class="card"><h2>License text — complete preview</h2><p class="note">Both governing artifacts are displayed below. Scroll through the full text before the acceptance action becomes available.</p>
+<div id="licensePanel" tabindex="0" aria-label="Complete license text"><div>Loading the exact published license artifacts…</div></div>
+<div class="grid" style="margin-top:12px"><div><div class="small">BUNDLE DIGEST · SHA3-512</div><div id="bundleDigest" class="digest">Calculating from source artifacts…</div></div><div><div class="small">SIGNATURE SCHEME</div><div class="digest">SLH-DSA-SHA2-256f · NIST FIPS 205 · Merkle hypertree</div></div></div></section>
+<section class="card"><h2>Acceptance</h2><p class="note">Enter the accepting party's name. Identity is recorded as self-asserted unless a separate identity-verification system is integrated. The entered name and optional email are included in a signed append-only receipt and are not silently editable or erasable. No checkbox is used: the button itself is the explicit assent action.</p>
+<label for="acceptorName">Accepting party name</label><input id="acceptorName" maxlength="200" autocomplete="name" placeholder="Full name">
+<label for="acceptorEmail">Email (optional)</label><input id="acceptorEmail" maxlength="254" type="email" autocomplete="email" placeholder="name@example.com">
+<button id="acceptButton" class="primary" disabled>I Agree — Hash & Sign</button><div id="status" class="status" role="status" aria-live="polite">Loading license and signer availability…</div></section>
+<section id="receiptCard" class="card hidden"><h2>Signed acceptance receipt</h2><div id="receiptStatus" class="status ok">Receipt created.</div>
+<div class="actions"><button id="downloadButton" class="secondary">Download receipt JSON</button><button id="copyButton" class="secondary">Copy receipt JSON</button></div>
+<p class="small">Keep the receipt and signing public key. The receipt signature authenticates the recorded assent payload; the Merkle proof demonstrates inclusion in the signer's append-only log. The public-key fingerprint must be trusted through an independently distributed trust anchor.</p></section>
+</main><script>
+(function(){
+'use strict';var license=null,receiptBundle=null,scrolledToEnd=false,signerAvailable=false;
+var panel=document.getElementById('licensePanel'),button=document.getElementById('acceptButton'),status=document.getElementById('status'),nameInput=document.getElementById('acceptorName');
+function setStatus(message,kind){status.className='status'+(kind?' '+kind:'');status.textContent=message;}
+function updateButton(){button.disabled=!(license&&signerAvailable&&scrolledToEnd&&nameInput.value.trim().length>0);}
+function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=crypto.getRandomValues(new Uint8Array(1))[0]&15;return (c==='x'?r:(r&3|8)).toString(16);});}
+function addDocument(doc,index){var title=document.createElement('div');title.className='doc-title';title.textContent=(index===0?'Base instrument':'Version 2.2.3 amendment')+' · '+doc.path;var body=document.createElement('pre');body.textContent=doc.text;panel.appendChild(title);panel.appendChild(body);}
+function load(){Promise.all([
+fetch('/api/license',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('License load failed: '+r.status);return r.json();}),
+fetch('/api/public-key',{cache:'no-store'}).then(function(r){return r.json();})])
+.then(function(values){license=values[0];var key=values[1];panel.textContent='';license.documents.forEach(addDocument);document.getElementById('bundleDigest').textContent=license.bundle_digest;
+signerAvailable=Boolean(key.available===true&&key.algorithm==='SLH_DSA_PURE_SHA2_256F');
+if(!signerAvailable)setStatus('Signer is not provisioned. Install liboqs and generate the FIPS 205 keypair before acceptance can be signed. '+(key.error||''),'warn');
+else setStatus('Signer available. Read the complete license; the assent button unlocks at the end of the preview. Public-key fingerprint: '+key.key_id,'ok');updateButton();})
+.catch(function(e){setStatus(e.message,'err');});}
+panel.addEventListener('scroll',function(){scrolledToEnd=panel.scrollTop+panel.clientHeight>=panel.scrollHeight-12;updateButton();});
+nameInput.addEventListener('input',updateButton);
+button.addEventListener('click',function(){
+if(button.disabled||!license)return;button.disabled=true;setStatus('Recording explicit assent and generating the SLH-DSA signature. Do not close this page…','warn');
+fetch('/api/accept',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accepted:true,event_id:uuid(),license_bundle_digest:license.bundle_digest,acceptor_name:nameInput.value.trim(),acceptor_email:document.getElementById('acceptorEmail').value.trim()})})
+.then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;});})
+.then(function(result){receiptBundle=result;return fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(result)}).then(function(r){return r.json().then(function(v){return {result:result,verification:v};});});})
+.then(function(pair){var v=pair.verification;document.getElementById('receiptCard').classList.remove('hidden');
+document.getElementById('receiptStatus').textContent='Receipt signature: '+(v.receipt_signature?'VALID':'INVALID')+'\nMerkle inclusion: '+(v.merkle_inclusion?'VALID':'INVALID')+'\nSigned checkpoint: '+(v.checkpoint_signature?'VALID':'INVALID')+'\nOverall: '+(v.valid?'VALID':'INVALID')+'\nEvent ID: '+pair.result.receipt.payload.event_id+'\nLicense digest: '+pair.result.receipt.payload.license.bundle_digest+'\nMerkle root: '+pair.result.merkle.root_hash_sha3_512+'\nSLH-DSA key ID: '+pair.result.verification_key.key_id;
+setStatus(v.valid?'Acceptance recorded and cryptographically verified. Download the receipt and retain the public-key trust anchor.':'Receipt generated but verification failed. Do not treat this acceptance as verified.',v.valid?'ok':'err');button.textContent='Acceptance recorded';button.disabled=true;})
+.catch(function(e){setStatus('Acceptance was not confirmed: '+e.message,'err');updateButton();});
+});
+document.getElementById('downloadButton').addEventListener('click',function(){if(!receiptBundle)return;var blob=new Blob([JSON.stringify(receiptBundle,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='sovereignty-license-2.2.3-acceptance-'+receiptBundle.receipt.payload.event_id+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);});
+document.getElementById('copyButton').addEventListener('click',function(){if(!receiptBundle)return;if(!navigator.clipboard||!navigator.clipboard.writeText){setStatus('Clipboard unavailable. Use Download receipt JSON.','warn');return;}navigator.clipboard.writeText(JSON.stringify(receiptBundle,null,2)).then(function(){setStatus('Signed receipt JSON copied.','ok');}).catch(function(){setStatus('Clipboard unavailable. Use Download receipt JSON.','warn');});});
+load();
+})();
+</script></body></html>
