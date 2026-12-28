@@ -91,7 +91,7 @@
     {
       "repo": "AppelJr/gateone",
       "baseline_branch": "main",
-      "baseline_commit": "3b78838a758a26048ddc9dc90b49b320d5e9244c",
+      "baseline_commit": "df99425b06f69bd5d9a68cb791b9c2f90123bc27",
       "working_branch": "integration/genesis-gateone-runtime",
       "role": "sole_task_bound_authorization_and_owner_identity_receipt_issuer"
     },
