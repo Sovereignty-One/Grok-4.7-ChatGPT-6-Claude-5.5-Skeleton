@@ -190,7 +190,8 @@
     "risk_engine_assessment_not_authority_verified",
     "blake3_512_scar_profile_verified",
     "legacy_sha3_records_preserved_and_verified",
-    "ulpa_separate_sha256_accounting_chain_verified"
+    "ulpa_blake3_application_chain_verified",
+    "yaml_yml_sha256_file_check_scope_verified"
   ],
   "manifest_authority": "AppelJr/Genesis:integration/sovereignty-pipes/company-pipes.json",
   "manifest_revision": "2026-12-28",
@@ -205,7 +206,7 @@
       "baseline_branch": "main",
       "baseline_commit": "1160db4d1a723d4a452f6b8ae6c0a885585ab163e61baab14b8a27e888add051",
       "working_branch": "owner/authority-scar-ulpa-20261222",
-      "role": "per_invocation_provider_usage_and_cost_accounting_sha256_chain_separate_from_scar"
+      "role": "per_invocation_provider_usage_and_cost_accounting_blake3_application_chain_separate_from_scar"
     }
   ],
   "hash_profiles": {
@@ -215,8 +216,12 @@
     "devassist_scar_new_events": "BLAKE3-512",
     "devassist_scar_legacy_records": "SHA3-512_READ_AND_VERIFY_ONLY",
     "gitsov_repository_evidence": "BLAKE3-512",
-    "ulpa_accounting": "SHA-256_SEPARATE_LEDGER_NOT_SCAR",
-    "risk_engine_task_digest": "BLAKE3-512_EXACT_GENESIS_V3_DIGEST_PASSTHROUGH_NO_REHASH"
+    "ulpa_accounting": "BLAKE3-256",
+    "risk_engine_task_digest": "BLAKE3-512_EXACT_GENESIS_V3_DIGEST_PASSTHROUGH_NO_REHASH",
+    "yaml_yml_workflow_file_integrity": "SHA-256_EXACT_BYTES_ONLY",
+    "ulpa_legacy_unversioned_blake3": "READ_VERIFY_ONLY",
+    "ulpa_legacy_unversioned_sha256": "READ_VERIFY_ONLY_NO_NEW_APPENDS",
+    "gitsov_ssdf_watchdog_event": "BLAKE3-256"
   },
   "signature_profiles": {
     "gateone_authorization_receipt": "ML-DSA-87",
