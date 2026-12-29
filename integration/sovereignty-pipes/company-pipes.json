@@ -7,7 +7,7 @@
     "authority": "Human Owner is the root decision authority. GateOne alone issues the final task-bound authorization decision and signed authorization receipt. Sovereignty-AI-Gate consumes and enforces that receipt but cannot mint or widen it. Risk Engine returns risk assessment evidence and cannot grant execution.",
     "council": "evaluation only; never authorization",
     "watchdog": "independent read-only health/integrity monitor",
-    "scar": "New GateOne and DevAssist420 SCAR events use BLAKE3-512. Existing SHA3-512 records are read/verified as legacy and never rewritten. GitSovereign repository-operation evidence uses its BLAKE3-512 integrity chain. ULPA SHA-256 accounting remains a separate ledger and is not a SCAR replacement.",
+    "scar": "New GateOne and DevAssist420 SCAR events use BLAKE3-512. Existing SHA3-512 records are read/verified as legacy and never rewritten. GitSovereign repository-operation evidence uses its BLAKE3-512 integrity chain. ULPA BLAKE3-256 accounting remains a separate ledger and is not a SCAR replacement.",
     "network": "Every network path requires explicit policy and a per-lane egress allowlist. DevAssist420's current inference adapter accepts loopback HTTP only.",
     "promotion": "agent branch -> review -> Collaboration -> validation -> owner-approved main/release"
   },
@@ -70,7 +70,7 @@
         "GitSovereign.EvidenceLedger",
         "ULPA.HashChainLedger"
       ],
-      "role": "GateOne and DevAssist420 record SCAR events with BLAKE3-512 event hashes; GateOne's current SCAR signature is Ed25519. GitSovereign records repository-operation integrity with BLAKE3-512. ULPA remains a separate SHA-256 accounting chain."
+      "role": "GateOne and DevAssist420 record SCAR events with BLAKE3-512 event hashes; GateOne's current SCAR signature is Ed25519. GitSovereign records repository-operation integrity with BLAKE3-512. ULPA remains a separate BLAKE3-256 accounting chain."
     },
     "policy_enforcement": {
       "component": "Sovereignty-AI-Gate",
