@@ -171,3 +171,11 @@ The dedicated clickwrap service presents the complete 2.2.2 base license and 2.2
 - Implementation and verification details: [license-signature/README.md](license-signature/README.md)
 
 The signer binds the exact base and amendment bytes and their bundle digest. The private key remains outside tracked source in the ignored runtime data directory. The service binds to loopback by default; public deployment requires HTTPS termination. The entered acceptor identity is self-asserted unless a separate identity-verification system is integrated. The local Merkle root is not an external timestamp or public transparency anchor.
+
+## Parallel-12 integration
+
+The [local integration contract](integration/sovereignty-pipes/README.md) mirrors the canonical [Genesis company-pipes manifest](https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json). This repository participates as one node in a shared twelve-member dependency graph—not as one dedicated execution pipeline per repository or part of a fixed sixty-pipeline model. Only task-required participants are invoked.
+
+**Local role and current status:** The declared role is bounded provider/model routing, but the inspected main tree has no provider/router/adapter implementation path. package.json still declares Node.js >=18.0.0, below the Node.js 24 runtime baseline. Provider execution remains UNPROVEN.
+
+The registry is a contract, not runtime proof. Production activation remains fail-closed until task-bound authorization, credential isolation, egress policy, runtime tests, and recoverable SCAR evidence are verified.
