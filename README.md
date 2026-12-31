@@ -158,3 +158,54 @@ cb85d1540363e30d1fb693a839d0b0995a054ae3abdf5166d79c962107d54633fef1e7b6c79c43f4
 ```
 
 The recovery dump reports `operations.jsonl` as 21 valid JSON records, including the owner-requested shell-recovery event. These device-side signatures and digests establish evidence for the named artifacts only. They do **not** by themselves prove that this repository's runtime emits signed SCAR records, that a remote/Merkle anchor exists, or that the separate recovery delivery archive was completed. Preserve those distinctions in repository-specific implementation and release claims. The device recovery record also reports `commands.history` absent at its configured path and `scarlog.sh` not persisted; those remain open recovery-tooling items.
+
+
+## License 2.2.3 — PQC clickwrap signature generator
+
+The dedicated clickwrap service presents the complete 2.2.2 base license and 2.2.3 amendment together. The user reviews the visible terms and performs one affirmative **I Agree — Hash & Sign** action. The service creates a receipt using NIST FIPS 205 SLH-DSA-SHA2-256f, then appends the signed receipt to a SHA3-512 Merkle log and signs the resulting checkpoint.
+
+- Install: `npm run license:install`
+- Provision the one-time FIPS 205 keypair: `npm run license:keygen`
+- Start the local acceptance service: `npm run license:signer`
+- Open: `http://127.0.0.1:9900/`
+- Implementation and verification details: [license-signature/README.md](license-signature/README.md)
+
+The signer binds the exact base and amendment bytes and their bundle digest. The private key remains outside tracked source in the ignored runtime data directory. The service binds to loopback by default; public deployment requires HTTPS termination. The entered acceptor identity is self-asserted unless a separate identity-verification system is integrated. The local Merkle root is not an external timestamp or public transparency anchor.
+
+## Parallel-12 integration
+
+The [local integration contract](integration/sovereignty-pipes/README.md) mirrors the canonical [Genesis company-pipes manifest](https://github.com/AppelJr/Genesis/blob/main/integration/sovereignty-pipes/company-pipes.json). This repository participates as one node in a shared twelve-member dependency graph—not as one dedicated execution pipeline per repository or part of a fixed sixty-pipeline model. Only task-required participants are invoked.
+
+**Local role and current status:** The declared role is bounded provider/model routing, but the inspected main tree has no provider/router/adapter implementation path. package.json still declares Node.js >=18.0.0, below the Node.js 24 runtime baseline. Provider execution remains UNPROVEN.
+
+The registry is a contract, not runtime proof. Production activation remains fail-closed until task-bound authorization, credential isolation, egress policy, runtime tests, and recoverable SCAR evidence are verified.
+
+
+## SCAR device-signature evidence — 2026-12-29
+
+**Correction: the owner-provided device event is signed and its Ed25519 signature was successfully verified. It must not be described as unsigned, awaiting signature, or signature-unverified.**
+
+Evidence supplied from the owner's iSH terminal:
+
+- Evidence reference: `device-scar-001` (event timestamp `2026-12-11T14:03:00Z`).
+- Signature: SSHSIG / Ed25519, namespace `scar`; detached signature file `event.json.sig`.
+- Verification: `ssh-keygen -Y verify` returned `Good "scar" signature for Derek` with key fingerprint `SHA256:SJnfIL40HIANkOq52twnHOpAkPMvfVTppFPN8hfDRq0` — **PASS**.
+- Event-byte digest: SHA-256 `5f871b11155e1c0f3240766b58960213644a63e1cdd99490f0ab5a86c5af8f25`; `sha256sum -c` returned `event.json: OK` — **PASS**.
+- Bundle integrity: `bundle.sha256` verification returned OK for `event.json`, `event.json.sig`, `allowed_signers`, and `verification.txt` — **PASS**.
+
+These results establish the signature and the listed SHA-256 file-integrity checks for the supplied device evidence. They do **not** establish other properties:
+
+| Property | Evidence status |
+|---|---|
+| Device event Ed25519 signature | **SIGNED / VERIFIED — PASS** |
+| Event and bundle SHA-256 integrity checks | **PASS** |
+| Provider token/billing measurement | **PENDING_MEASUREMENT** (event payload) |
+| Persistent SCAR ledger append/read-back | **NOT_ESTABLISHED** |
+| BLAKE3 event hash / chain finalization | **NOT_ESTABLISHED** |
+| Merkle inclusion proof | **NOT_ESTABLISHED** |
+| ML-DSA-87 signature on this SCAR event | **NOT_ESTABLISHED** |
+| ML-DSA-87 + Ed25519 dual-signature on this SCAR event | **NOT_ESTABLISHED** |
+
+Do not transfer the Ed25519 PASS to ledger persistence, BLAKE3, Merkle, ML-DSA-87, or ULPA accounting. Conversely, do not downgrade this verified Ed25519 signature to `UNSIGNED` because those separate controls remain open. GateOne task-authorization ML-DSA-87 evidence is a distinct artifact and is not proof of ML-DSA-87 signing of this SCAR event.
+
+Provenance note: this status records the owner's supplied terminal transcript; it is not a claim that this repository independently re-ran verification or that the event has been appended to a repository ledger. Preserve the original event bytes and signature unchanged.
