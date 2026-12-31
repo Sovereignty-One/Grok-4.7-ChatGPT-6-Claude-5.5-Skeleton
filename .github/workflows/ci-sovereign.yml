@@ -8,8 +8,8 @@ permissions:
 
 jobs:
   conformance:
-    name: Sovereign Device Validation (self-hosted / linux arm64)
-    runs-on: [self-hosted, linux arm64]
+    name: Sovereign Device Validation 
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Checkout exact revision (full SHA)
