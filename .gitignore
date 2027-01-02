@@ -154,3 +154,8 @@ package-lock.json
 data/memory/
 exports/
 .local-cicd-exports/
+
+# Sovereignty FIPS 205 signer runtime and private material
+.vendor/
+data/license-signature/
+*.private
