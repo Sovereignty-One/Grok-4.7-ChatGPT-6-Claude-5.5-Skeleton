@@ -957,6 +957,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "unit",
         "remaining_before",
         "amount_to_be_taken",
         "projected_remaining"
@@ -973,6 +974,13 @@
         "projected_remaining": {
           "type": "number",
           "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
         }
       }
     },
@@ -1067,7 +1075,6 @@
         "unit",
         "source_remainders",
         "destination_remainders",
-        "pool_balance",
         "all_lane_remainders_projected",
         "acknowledgment_required",
         "commit_allowed",
@@ -1236,6 +1243,23 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation_type": {
+                "const": "PROVIDER_POOL_DRAW"
+              }
+            },
+            "required": [
+              "operation_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "pool_balance"
+            ]
           }
         }
       ]
