@@ -715,6 +715,120 @@
           "const": "invalidate_and_recalculate"
         }
       }
+    },
+    "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite_name",
+        "task",
+        "dataset_version",
+        "split",
+        "items",
+        "metrics",
+        "acceptance_thresholds",
+        "metric_directions",
+        "passed"
+      ],
+      "properties": {
+        "suite_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task": {
+          "type": "string",
+          "enum": [
+            "asr",
+            "speech_intelligibility",
+            "speech_processing",
+            "other"
+          ]
+        },
+        "dataset_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "split": {
+          "type": "string",
+          "enum": [
+            "held_out_test",
+            "validation"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "item_id",
+              "input_ref",
+              "expected_output_ref"
+            ],
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "input_ref": {
+                "type": "string",
+                "description": "Reference to the sentence/audio input; avoid embedding licensed content when not permitted."
+              },
+              "expected_output_ref": {
+                "type": "string",
+                "description": "Reference to the expected transcript or output."
+              },
+              "language": {
+                "type": "string"
+              },
+              "list_id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Measured numeric metric values. Each metric must have exactly one matching acceptance threshold and metric direction. For ASR WER, use lower_is_better."
+        },
+        "acceptance_thresholds": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Threshold values for every evaluated metric. Keys must exactly match metrics and metric_directions; semantic validation enforces this cross-field invariant."
+        },
+        "passed": {
+          "type": "boolean",
+          "readOnly": true,
+          "description": "Evaluator-computed result; true only when every metric satisfies its corresponding threshold. Semantic validation rejects supplied values that disagree with the computed result."
+        },
+        "evaluated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "metric_directions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "lower_is_better",
+              "higher_is_better"
+            ]
+          },
+          "description": "Comparison direction for each metric. Keys must exactly match metrics and acceptance_thresholds."
+        }
+      }
     }
   },
   "$defs": {
