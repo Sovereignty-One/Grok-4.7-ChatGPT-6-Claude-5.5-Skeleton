@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/schemas/act-wide-lane-isolation-1.3.json",
-  "title": "Act-Wide Lane Isolation Policy",
-  "description": "Configuration schema for isolated per-account provider allocations, fair scheduling, and build-completion protection.",
+  "$id": "https://example.invalid/schemas/act-wide-lane-isolation-1.4.json",
+  "title": "Act-Wide Lane Isolation and Provider Pool Policy",
+  "description": "Configuration schema for isolated per-account provider allocations, preview-gated same-provider lane borrowing, billing-entity-scoped provider pools, fair scheduling, and build-completion protection.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,16 +17,20 @@
     "provider_handoff",
     "telemetry",
     "cross_lane_borrowing",
+    "pool_sharing",
     "incident_response"
   ],
   "properties": {
     "policy_version": {
-      "const": "1.3"
+      "const": "1.4"
     },
     "reset": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["period", "timezone"],
+      "required": [
+        "period",
+        "timezone"
+      ],
       "properties": {
         "period": {
           "const": "weekly"
@@ -57,7 +61,12 @@
     "lanes": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["SPEECH", "TEXT", "IMAGE", "BUILD"],
+      "required": [
+        "SPEECH",
+        "TEXT",
+        "IMAGE",
+        "BUILD"
+      ],
       "properties": {
         "SPEECH": {
           "$ref": "#/$defs/lane"
@@ -66,7 +75,7 @@
           "$ref": "#/$defs/lane"
         },
         "IMAGE": {
-          "$ref": "#/$defs/lane"
+          "$ref": "#/$defs/imageLane"
         },
         "BUILD": {
           "$ref": "#/$defs/buildLane"
@@ -107,14 +116,19 @@
         "concurrency": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["per_account_per_lane"],
+          "required": [
+            "per_account_per_lane"
+          ],
           "properties": {
             "per_account_per_lane": {
               "type": "integer",
               "minimum": 1
             },
             "global_limit": {
-              "type": ["integer", "null"],
+              "type": [
+                "integer",
+                "null"
+              ],
               "minimum": 1
             }
           }
@@ -215,7 +229,11 @@
         "approval": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["required_to_resume", "single_use", "resets_trip_point"],
+          "required": [
+            "required_to_resume",
+            "single_use",
+            "resets_trip_point"
+          ],
           "properties": {
             "required_to_resume": {
               "const": true
@@ -303,7 +321,10 @@
           "const": "BLOCKED_AUTHORIZATION"
         },
         "maximum_wait_seconds": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 1
         },
         "wait_target_miss_action": {
@@ -448,7 +469,15 @@
               "unit",
               "amount",
               "timestamp",
-              "reason_code"
+              "reason_code",
+              "billing_entity_id",
+              "pool_id",
+              "preview_id",
+              "event_type",
+              "source_lane",
+              "destination_lane",
+              "pool_balance_before",
+              "pool_balance_after"
             ]
           }
         },
@@ -484,7 +513,69 @@
       }
     },
     "cross_lane_borrowing": {
-      "const": false
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "authorization_required",
+        "source_lane_required",
+        "destination_lane_required",
+        "same_provider_only",
+        "no_unit_conversion",
+        "preview_required",
+        "project_all_lanes",
+        "acknowledgment_required",
+        "commit_only_after_acknowledgment",
+        "scar_event_required",
+        "scar_event_type",
+        "stale_preview_action"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "authorization_required": {
+          "const": true
+        },
+        "source_lane_required": {
+          "const": true
+        },
+        "destination_lane_required": {
+          "const": true
+        },
+        "same_provider_only": {
+          "const": true
+        },
+        "no_unit_conversion": {
+          "const": true
+        },
+        "preview_required": {
+          "const": true
+        },
+        "project_all_lanes": {
+          "const": true
+        },
+        "acknowledgment_required": {
+          "const": true
+        },
+        "commit_only_after_acknowledgment": {
+          "const": true
+        },
+        "scar_event_required": {
+          "const": true
+        },
+        "scar_event_type": {
+          "const": "CROSS_LANE_BORROW"
+        },
+        "preview_expiry_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60
+        },
+        "stale_preview_action": {
+          "const": "invalidate_and_recalculate"
+        }
+      }
     },
     "incident_response": {
       "type": "object",
@@ -516,13 +607,125 @@
           "const": true
         }
       }
+    },
+    "pool_sharing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "scope",
+        "scope_key",
+        "billing_entity_isolation",
+        "provider_isolation",
+        "contribution_source",
+        "reset_behavior",
+        "pool_partition_key",
+        "authorized_account_draws",
+        "provider_contract_eligibility_required",
+        "no_double_counting",
+        "idempotent_reset_contribution",
+        "per_draw_metering",
+        "preview_required",
+        "acknowledgment_required",
+        "commit_only_after_acknowledgment",
+        "scar_event_required",
+        "scar_event_type",
+        "no_cross_provider_transfer",
+        "pool_balance_visibility",
+        "pool_contribution_accounting",
+        "pool_draw_requires_authorized_provider",
+        "pool_draw_requires_valid_capacity"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "scope": {
+          "const": "company_wide_within_billing_entity"
+        },
+        "scope_key": {
+          "const": "billing_entity_id"
+        },
+        "billing_entity_isolation": {
+          "const": true
+        },
+        "provider_isolation": {
+          "const": true
+        },
+        "contribution_source": {
+          "const": "unused_account_provider_allowance"
+        },
+        "reset_behavior": {
+          "const": "expire_unused_allowance_into_provider_scoped_pool"
+        },
+        "pool_partition_key": {
+          "const": "billing_entity_id_and_provider_id"
+        },
+        "authorized_account_draws": {
+          "const": true
+        },
+        "provider_contract_eligibility_required": {
+          "const": true
+        },
+        "no_double_counting": {
+          "const": true
+        },
+        "idempotent_reset_contribution": {
+          "const": true
+        },
+        "per_draw_metering": {
+          "const": true
+        },
+        "preview_required": {
+          "const": true
+        },
+        "acknowledgment_required": {
+          "const": true
+        },
+        "commit_only_after_acknowledgment": {
+          "const": true
+        },
+        "scar_event_required": {
+          "const": true
+        },
+        "scar_event_type": {
+          "const": "PROVIDER_POOL_DRAW"
+        },
+        "no_cross_provider_transfer": {
+          "const": true
+        },
+        "pool_balance_visibility": {
+          "const": true
+        },
+        "pool_contribution_accounting": {
+          "const": true
+        },
+        "pool_draw_requires_authorized_provider": {
+          "const": true
+        },
+        "pool_draw_requires_valid_capacity": {
+          "const": true
+        },
+        "preview_expiry_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60
+        },
+        "stale_preview_action": {
+          "const": "invalidate_and_recalculate"
+        }
+      }
     }
   },
   "$defs": {
     "allocation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["unit", "amount", "provider_id"],
+      "required": [
+        "unit",
+        "amount",
+        "provider_id"
+      ],
       "properties": {
         "provider_id": {
           "type": "string",
@@ -530,7 +733,11 @@
         },
         "unit": {
           "type": "string",
-          "enum": ["tokens", "compute_seconds"]
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
         },
         "amount": {
           "type": "number",
@@ -556,13 +763,13 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "#/$defs/allocation"
+            "$ref": "#/$defs/tokenAllocation"
           }
         },
         "org_capacity_additions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/allocation"
+            "$ref": "#/$defs/tokenAllocation"
           }
         },
         "provider_allowlist": {
@@ -585,44 +792,741 @@
       }
     },
     "buildLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "provider_floor",
+        "org_capacity_additions",
+        "provider_allowlist",
+        "fallback_provider_allowlist",
+        "admission_reservation"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider_floor": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/computeAllocation"
+          }
+        },
+        "org_capacity_additions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/computeAllocation"
+          }
+        },
+        "provider_allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fallback_provider_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "admission_reservation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "basis",
+            "protect_until_completion_or_cancellation"
+          ],
+          "properties": {
+            "enabled": {
+              "const": true
+            },
+            "basis": {
+              "type": "string",
+              "enum": [
+                "estimated_job_completion",
+                "provider_defined_completion_unit"
+              ]
+            },
+            "protect_until_completion_or_cancellation": {
+              "const": true
+            },
+            "provider_incident_may_block_completion": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "imageLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "provider_floor",
+        "org_capacity_additions",
+        "provider_allowlist",
+        "fallback_provider_allowlist"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider_floor": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/imageAllocation"
+          }
+        },
+        "org_capacity_additions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/imageAllocation"
+          }
+        },
+        "provider_allowlist": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fallback_provider_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "tokenAllocation": {
       "allOf": [
         {
-          "$ref": "#/$defs/lane"
+          "$ref": "#/$defs/allocation"
         },
         {
-          "type": "object",
-          "required": ["admission_reservation"],
           "properties": {
-            "admission_reservation": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "enabled",
-                "basis",
-                "protect_until_completion_or_cancellation"
-              ],
-              "properties": {
-                "enabled": {
-                  "const": true
-                },
-                "basis": {
-                  "type": "string",
-                  "enum": [
-                    "estimated_job_completion",
-                    "provider_defined_completion_unit"
-                  ]
-                },
-                "protect_until_completion_or_cancellation": {
-                  "const": true
-                },
-                "provider_incident_may_block_completion": {
-                  "const": true
-                }
-              }
+            "unit": {
+              "const": "tokens"
             }
           }
         }
       ]
+    },
+    "imageAllocation": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/allocation"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "images"
+            }
+          }
+        }
+      ]
+    },
+    "computeAllocation": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/allocation"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "compute_seconds"
+            }
+          }
+        }
+      ]
+    },
+    "laneRemainder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "remaining_before",
+        "amount_to_be_taken",
+        "projected_remaining"
+      ],
+      "properties": {
+        "remaining_before": {
+          "type": "number",
+          "minimum": 0
+        },
+        "amount_to_be_taken": {
+          "type": "number",
+          "minimum": 0
+        },
+        "projected_remaining": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
+        }
+      }
+    },
+    "allLaneProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SPEECH",
+        "TEXT",
+        "IMAGE",
+        "BUILD"
+      ],
+      "properties": {
+        "SPEECH": {
+          "$ref": "#/$defs/tokenLaneProjection"
+        },
+        "TEXT": {
+          "$ref": "#/$defs/tokenLaneProjection"
+        },
+        "IMAGE": {
+          "$ref": "#/$defs/imageLaneProjection"
+        },
+        "BUILD": {
+          "$ref": "#/$defs/buildLaneProjection"
+        }
+      }
+    },
+    "tokenLaneProjection": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/laneRemainder"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "tokens"
+            }
+          },
+          "required": [
+            "unit"
+          ]
+        }
+      ]
+    },
+    "imageLaneProjection": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/laneRemainder"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "images"
+            }
+          },
+          "required": [
+            "unit"
+          ]
+        }
+      ]
+    },
+    "buildLaneProjection": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/laneRemainder"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "compute_seconds"
+            }
+          },
+          "required": [
+            "unit"
+          ]
+        }
+      ]
+    },
+    "transferPreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preview_id",
+        "preview_digest",
+        "operation_type",
+        "billing_entity_id",
+        "provider_id",
+        "requester_id",
+        "source_lane",
+        "destination_lane",
+        "requested_amount",
+        "unit",
+        "source_remainders",
+        "destination_remainders",
+        "all_lane_remainders_projected",
+        "acknowledgment_required",
+        "commit_allowed",
+        "expires_at"
+      ],
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation_type": {
+          "enum": [
+            "CROSS_LANE_BORROW",
+            "PROVIDER_POOL_DRAW"
+          ]
+        },
+        "billing_entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requester_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD",
+            "PROVIDER_POOL"
+          ]
+        },
+        "destination_lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD"
+          ]
+        },
+        "requested_amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
+        },
+        "source_remainders": {
+          "$ref": "#/$defs/allLaneProjection"
+        },
+        "destination_remainders": {
+          "$ref": "#/$defs/allLaneProjection"
+        },
+        "pool_balance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pool_id",
+            "billing_entity_id",
+            "provider_id",
+            "unit",
+            "balance_before",
+            "amount_to_be_taken",
+            "projected_balance"
+          ],
+          "properties": {
+            "pool_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "billing_entity_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provider_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "unit": {
+              "enum": [
+                "tokens",
+                "images",
+                "compute_seconds"
+              ]
+            },
+            "balance_before": {
+              "type": "number",
+              "minimum": 0
+            },
+            "amount_to_be_taken": {
+              "type": "number",
+              "minimum": 0
+            },
+            "projected_balance": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "all_lane_remainders_projected": {
+          "$ref": "#/$defs/allLaneProjection"
+        },
+        "acknowledgment_required": {
+          "const": true
+        },
+        "commit_allowed": {
+          "const": false
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation_type": {
+                "const": "PROVIDER_POOL_DRAW"
+              }
+            },
+            "required": [
+              "operation_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_lane": {
+                "const": "PROVIDER_POOL"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation_type": {
+                "const": "CROSS_LANE_BORROW"
+              }
+            },
+            "required": [
+              "operation_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_lane": {
+                "enum": [
+                  "SPEECH",
+                  "TEXT",
+                  "IMAGE",
+                  "BUILD"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation_type": {
+                "const": "PROVIDER_POOL_DRAW"
+              }
+            },
+            "required": [
+              "operation_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "pool_balance"
+            ]
+          }
+        }
+      ]
+    },
+    "previewAcknowledgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preview_id",
+        "preview_digest",
+        "actor_id",
+        "acknowledged",
+        "acknowledged_at"
+      ],
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview_digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "acknowledged": {
+          "const": true
+        },
+        "acknowledged_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "poolContribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contribution_id",
+        "billing_entity_id",
+        "provider_id",
+        "account_id",
+        "lane",
+        "unit",
+        "unused_amount",
+        "reset_epoch",
+        "provider_contract_eligible",
+        "accounting_event_id"
+      ],
+      "properties": {
+        "contribution_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "billing_entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "account_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
+        },
+        "unused_amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reset_epoch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_contract_eligible": {
+          "const": true
+        },
+        "accounting_event_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "poolDrawScarEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_type",
+        "event_id",
+        "preview_id",
+        "billing_entity_id",
+        "provider_id",
+        "pool_id",
+        "actor_id",
+        "destination_lane",
+        "unit",
+        "amount",
+        "pool_balance_before",
+        "pool_balance_after",
+        "timestamp",
+        "result"
+      ],
+      "properties": {
+        "event_type": {
+          "const": "PROVIDER_POOL_DRAW"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "billing_entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pool_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "destination_lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pool_balance_before": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pool_balance_after": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "result": {
+          "enum": [
+            "COMMITTED",
+            "REJECTED",
+            "FAILED"
+          ]
+        }
+      }
+    },
+    "crossLaneBorrowScarEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_type",
+        "event_id",
+        "preview_id",
+        "billing_entity_id",
+        "provider_id",
+        "actor_id",
+        "source_lane",
+        "destination_lane",
+        "unit",
+        "amount",
+        "timestamp",
+        "result"
+      ],
+      "properties": {
+        "event_type": {
+          "const": "CROSS_LANE_BORROW"
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "billing_entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD"
+          ]
+        },
+        "destination_lane": {
+          "enum": [
+            "SPEECH",
+            "TEXT",
+            "IMAGE",
+            "BUILD"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "tokens",
+            "images",
+            "compute_seconds"
+          ]
+        },
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "result": {
+          "enum": [
+            "COMMITTED",
+            "REJECTED",
+            "FAILED"
+          ]
+        }
+      }
     }
   }
 }
