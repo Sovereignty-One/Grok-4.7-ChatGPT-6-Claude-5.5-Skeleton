@@ -726,6 +726,8 @@
         "split",
         "items",
         "metrics",
+        "acceptance_thresholds",
+        "metric_directions",
         "passed"
       ],
       "properties": {
@@ -795,21 +797,36 @@
           "additionalProperties": {
             "type": "number"
           },
-          "description": "For ASR, record task-appropriate metrics such as word error rate (WER); lower is better for WER."
+          "description": "Measured numeric metric values. Each metric must have exactly one matching acceptance threshold and metric direction. For ASR WER, use lower_is_better."
         },
         "acceptance_thresholds": {
           "type": "object",
           "minProperties": 1,
           "additionalProperties": {
             "type": "number"
-          }
+          },
+          "description": "Threshold values for every evaluated metric. Keys must exactly match metrics and metric_directions; semantic validation enforces this cross-field invariant."
         },
         "passed": {
-          "type": "boolean"
+          "type": "boolean",
+          "readOnly": true,
+          "description": "Evaluator-computed result; true only when every metric satisfies its corresponding threshold. Semantic validation rejects supplied values that disagree with the computed result."
         },
         "evaluated_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "metric_directions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "lower_is_better",
+              "higher_is_better"
+            ]
+          },
+          "description": "Comparison direction for each metric. Keys must exactly match metrics and acceptance_thresholds."
         }
       }
     }
